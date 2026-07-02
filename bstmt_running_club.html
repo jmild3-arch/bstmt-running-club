@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BSTMT Running Club</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#3b82f6', // blue-500
+                        secondary: '#10b981', // emerald-500
+                        dark: '#1e293b', // slate-800
+                        light: '#f8fafc', // slate-50
+                        warning: '#f59e0b', // amber-500
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { 
+            /* เพิ่มรูปภาพพื้นหลังแนวการวิ่ง มีพลัง แสงอาทิตย์ */
+            background-image: linear-gradient(rgba(241, 245, 249, 0.85), rgba(241, 245, 249, 0.95)), url('https://images.unsplash.com/photo-1571008887538-b36bb32f4571?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        
+        /* Glassmorphism Effect สำหรับกล่องต่างๆ เพื่อให้เห็นพื้นหลังทะลุนิดๆ */
+        .glass-card {
+            background-color: rgba(255, 255, 255, 0.9) !important;
+            backdrop-filter: blur(8px);
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(241, 245, 249, 0.5); }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .rank-1 { background-color: #fef08a; color: #854d0e; }
+        .rank-2 { background-color: #e2e8f0; color: #475569; }
+        .rank-3 { background-color: #ffedd5; color: #9a3412; }
+        #loading-overlay { transition: opacity 0.3s; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased flex flex-col">
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-white z-[100] flex flex-col items-center justify-center">
+        <svg class="animate-spin h-10 w-10 text-primary mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <p class="text-slate-500 font-medium">กำลังเชื่อมต่อฐานข้อมูล Cloud...</p>
+    </div>
+
+    <!-- Header -->
+    <header class="glass-card shadow-sm sticky top-0 z-10 border-b border-white/50">
+        <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col lg:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3 relative group w-full lg:w-auto justify-center lg:justify-start">
+                <input type="file" id="logo-upload" accept="image/jpeg, image/png, image/jpg, image/svg+xml" class="hidden" onchange="handleLogoUpload(event)">
+                <div class="relative cursor-pointer rounded-full overflow-hidden border border-transparent hover:border-slate-200 transition-all" onclick="document.getElementById('logo-upload').click()" title="คลิกเพื่อเปลี่ยนโลโก้">
+                    <img id="app-logo" src="image_feb70c.png" alt="Logo" class="w-12 h-12 object-contain transition duration-200 group-hover:opacity-50" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzNiODJmNiI+PHBhdGggZD0iTTEzIDEwVjNMMyAxNGg3djdWOUgzeiIvPjwvc3ZnPg=='">
+                    <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 bg-opacity-10">
+                        <svg class="w-5 h-5 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path></svg>
+                    </div>
+                </div>
+                <h1 class="text-2xl font-bold text-dark">BSTMT Running Club</h1>
+            </div>
+            <div class="flex flex-wrap justify-center gap-2">
+                <button onclick="openSummaryModal()" class="bg-indigo-50/80 backdrop-blur-sm border border-indigo-200 hover:bg-indigo-100 text-indigo-700 font-medium py-2 px-4 rounded-lg shadow-sm transition duration-150 flex items-center gap-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <span>รายงานสรุป</span>
+                </button>
+                <button onclick="openRunnerModal()" class="bg-white/80 backdrop-blur-sm border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium py-2 px-4 rounded-lg shadow-sm transition duration-150 flex items-center gap-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    <span>จัดการรายชื่อ</span>
+                </button>
+                <button onclick="openRunModal()" class="bg-primary hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg shadow-sm transition duration-150 flex items-center gap-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                    <span>บันทึกกิจกรรม</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- ภาพรวมองค์กร (Overall Stats) -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 mb-8">
+            <div class="glass-card rounded-xl shadow-sm p-4 sm:p-6 border border-white/50 flex items-center justify-between col-span-2 md:col-span-1">
+                <div>
+                    <p class="text-sm font-medium text-slate-500 mb-1">ระยะวิ่งรวม</p>
+                    <h2 class="text-3xl font-bold text-dark" id="stat-distance-run">0.0 <span class="text-lg font-normal text-slate-400">กม.</span></h2>
+                </div>
+                <div class="p-3 bg-blue-50/80 text-primary rounded-full hidden sm:block">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+            </div>
+            <div class="glass-card rounded-xl shadow-sm p-4 sm:p-6 border border-white/50 flex items-center justify-between col-span-2 md:col-span-1">
+                <div>
+                    <p class="text-sm font-medium text-slate-500 mb-1">ระยะเดินรวม</p>
+                    <h2 class="text-3xl font-bold text-dark" id="stat-distance-walk">0.0 <span class="text-lg font-normal text-slate-400">กม.</span></h2>
+                </div>
+                <div class="p-3 bg-green-50/80 text-green-500 rounded-full hidden sm:block">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                </div>
+            </div>
+            <div class="glass-card rounded-xl shadow-sm p-4 sm:p-6 border border-white/50 flex items-center justify-between col-span-2 md:col-span-1">
+                <div>
+                    <p class="text-sm font-medium text-slate-500 mb-1">เวลาทำกิจกรรมรวม</p>
+                    <h2 class="text-3xl font-bold text-dark" id="stat-time">0 <span class="text-lg font-normal text-slate-400">นาที</span></h2>
+                </div>
+                <div class="p-3 bg-emerald-50/80 text-secondary rounded-full hidden sm:block">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+            </div>
+            <div class="glass-card rounded-xl shadow-sm p-4 sm:p-6 border border-white/50 flex items-center justify-between col-span-2 md:col-span-1">
+                <div>
+                    <p class="text-sm font-medium text-slate-500 mb-1">พนักงานในระบบ</p>
+                    <h2 class="text-3xl font-bold text-dark" id="stat-runners">0 <span class="text-lg font-normal text-slate-400">คน</span></h2>
+                </div>
+                <div class="p-3 bg-purple-50/80 text-purple-500 rounded-full hidden sm:block">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- การ์ดค้นหาพนักงาน (Employee Profile Card) -->
+        <div class="glass-card bg-gradient-to-r from-blue-50/80 to-indigo-50/80 rounded-xl shadow-sm border border-white/60 p-6 mb-8 relative overflow-hidden">
+            <!-- Decoration -->
+            <svg class="absolute top-0 right-0 transform translate-x-1/3 -translate-y-1/3 w-64 h-64 text-blue-200 opacity-40" fill="currentColor" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"></circle></svg>
+            
+            <div class="relative z-10">
+                <div class="max-w-2xl mx-auto text-center mb-6">
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">ค้นหาโปรไฟล์พนักงาน</h3>
+                    <p class="text-sm text-slate-600 mb-4">พิมพ์รหัสพนักงาน หรือ ชื่อ เพื่อดูสรุปข้อมูลส่วนตัวและอันดับปัจจุบัน</p>
+                    <div class="relative max-w-md mx-auto">
+                        <input type="text" id="profile-search-input" onkeyup="searchEmployeeProfile()" placeholder="ค้นหารหัส หรือ ชื่อ..." class="w-full pl-10 pr-4 py-3 rounded-full border border-blue-200/50 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-slate-700 bg-white/90 backdrop-blur-sm">
+                        <svg class="w-5 h-5 text-slate-400 absolute left-4 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </div>
+                </div>
+
+                <!-- Profile Result Card -->
+                <div id="profile-result-card" class="hidden bg-white/90 backdrop-blur-md rounded-xl shadow-md p-6 max-w-3xl mx-auto border border-white/50 transition-all">
+                    <!-- จะถูกเติมด้วย Javascript -->
+                </div>
+
+                <!-- Not Found State -->
+                <div id="profile-not-found" class="hidden text-center py-4 bg-white/50 rounded-lg max-w-md mx-auto backdrop-blur-sm mt-4">
+                    <p class="text-red-500 font-medium text-sm">❌ ไม่พบข้อมูลพนักงานที่ค้นหา</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- แดชบอร์ดจัดอันดับนักวิ่ง (Leaderboard) -->
+        <div class="glass-card rounded-xl shadow-sm border border-white/50 overflow-hidden mb-8">
+            <div class="px-6 py-4 border-b border-slate-100/50 bg-slate-50/50 flex items-center gap-2">
+                <svg class="w-6 h-6 text-warning" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>
+                <h3 class="text-lg font-semibold text-dark">กระดานผู้นำ (Leaderboard) - จัดอันดับระยะทางรวม</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[800px]">
+                    <thead>
+                        <tr class="border-b border-slate-100/50 text-sm text-slate-500 uppercase tracking-wider bg-white/30">
+                            <th class="px-6 py-4 font-medium text-center w-20">อันดับ</th>
+                            <th class="px-6 py-4 font-medium">หมายเลข</th>
+                            <th class="px-6 py-4 font-medium">ชื่อ-นามสกุล</th>
+                            <th class="px-6 py-4 font-medium">แผนก</th>
+                            <th class="px-6 py-4 font-medium text-right text-primary">ระยะวิ่ง (กม.)</th>
+                            <th class="px-6 py-4 font-medium text-right text-green-600">ระยะเดิน (กม.)</th>
+                            <th class="px-6 py-4 font-medium text-right">รวมทั้งหมด (กม.)</th>
+                            <th class="px-6 py-4 font-medium text-right">จำนวนรอบ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-list" class="divide-y divide-slate-100/50 text-slate-700">
+                        <!-- Injected here -->
+                    </tbody>
+                </table>
+                <div id="leaderboard-empty" class="py-8 px-6 text-center hidden">
+                    <p class="text-slate-500">ยังไม่มีข้อมูลการวิ่ง/เดิน</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ประวัติการวิ่งล่าสุด (Recent Runs) -->
+        <div class="glass-card rounded-xl shadow-sm border border-white/50 overflow-hidden mb-12">
+            <div class="px-6 py-4 border-b border-slate-100/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-slate-50/50">
+                <div class="flex items-center gap-2">
+                    <h3 class="text-lg font-semibold text-dark">ประวัติกิจกรรม</h3>
+                    <span class="text-xs text-primary font-normal bg-blue-50/80 px-2 py-1 rounded">Cloud Synced ☁️</span>
+                </div>
+                
+                <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+                    <div class="relative w-full sm:w-64">
+                        <input type="text" id="run-search-input" onkeyup="renderRecentRuns()" placeholder="🔍 ค้นหารหัสพนักงาน หรือ ชื่อ..." class="w-full pl-3 pr-3 py-2 text-sm rounded-md border border-slate-300/50 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white/80">
+                    </div>
+                    <button onclick="clearAllData()" class="text-sm text-red-500 hover:text-red-700 font-medium whitespace-nowrap bg-white/50 px-2 py-1 rounded" id="clear-data-btn">ล้างข้อมูลทั้งหมด</button>
+                </div>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[800px]">
+                    <thead>
+                        <tr class="border-b border-slate-100/50 text-sm text-slate-500 uppercase tracking-wider bg-white/30">
+                            <th class="px-6 py-4 font-medium">วันที่</th>
+                            <th class="px-6 py-4 font-medium">ประเภท</th>
+                            <th class="px-6 py-4 font-medium">นักวิ่ง/ผู้เดิน</th>
+                            <th class="px-6 py-4 font-medium">ระยะทาง (กม.)</th>
+                            <th class="px-6 py-4 font-medium">เวลา (นาที)</th>
+                            <th class="px-6 py-4 font-medium text-center">หลักฐาน</th>
+                            <th class="px-6 py-4 font-medium text-right">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="run-list" class="divide-y divide-slate-100/50 text-slate-700">
+                        <!-- Injected here -->
+                    </tbody>
+                </table>
+                <div id="empty-state" class="py-12 px-6 text-center hidden">
+                    <h3 class="mt-2 text-sm font-medium text-slate-900">ไม่พบประวัติกิจกรรม</h3>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: รายงานสรุป (Summary Report) -->
+    <div id="summary-modal" class="fixed inset-0 z-50 hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto">
+            <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+                <div class="relative transform overflow-hidden rounded-xl bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-4xl">
+                    <div class="bg-slate-50 px-4 py-4 border-b border-slate-100 flex justify-between items-center sm:px-6">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            <h3 class="text-lg font-semibold leading-6 text-slate-900">รายงานสรุปภาพรวมพนักงานทั้งหมด</h3>
+                        </div>
+                        <button type="button" onclick="closeModal('summary-modal')" class="text-slate-400 hover:text-slate-500">
+                            <span class="sr-only">ปิด</span>
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                    <div class="px-4 py-5 sm:p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <p class="text-sm text-slate-500">แสดงรายชื่อพนักงานทุกคน เพื่อดูว่าใครเข้าร่วมกิจกรรมแล้วบ้าง</p>
+                            <button onclick="exportToCSV()" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded shadow-sm text-sm flex items-center gap-2 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                ดาวน์โหลด Excel (CSV)
+                            </button>
+                        </div>
+                        <div class="max-h-96 overflow-y-auto border border-slate-200 rounded-lg">
+                            <table class="w-full text-left border-collapse">
+                                <thead class="sticky top-0 bg-slate-100 z-10 shadow-sm">
+                                    <tr class="text-sm text-slate-600 uppercase tracking-wider">
+                                        <th class="px-4 py-3 font-medium">รหัส</th>
+                                        <th class="px-4 py-3 font-medium">ชื่อ-นามสกุล</th>
+                                        <th class="px-4 py-3 font-medium">แผนก</th>
+                                        <th class="px-4 py-3 font-medium text-right">ระยะวิ่ง (กม.)</th>
+                                        <th class="px-4 py-3 font-medium text-right">ระยะเดิน (กม.)</th>
+                                        <th class="px-4 py-3 font-medium text-center">สถานะ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="summary-table-body" class="divide-y divide-slate-200 bg-white text-sm">
+                                    <!-- Injected -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: จัดการนักวิ่ง -->
+    <div id="add-runner-modal" class="fixed inset-0 z-50 hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto">
+            <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+                <div class="relative transform overflow-hidden rounded-xl bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-md">
+                    <div class="bg-slate-50 px-4 py-3 border-b border-slate-100 flex justify-between items-center sm:px-6">
+                        <h3 class="text-lg font-semibold leading-6 text-slate-900">จัดการรายชื่อพนักงาน</h3>
+                        <button type="button" onclick="closeModal('add-runner-modal')" class="text-slate-400 hover:text-slate-500 focus:outline-none">
+                            <span class="sr-only">ปิด</span>
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                    <div class="px-4 py-5 sm:p-6">
+                        <form id="runner-form" onsubmit="handleRunnerSubmit(event)">
+                            <div class="space-y-4">
+                                <div>
+                                    <label for="emp-no" class="block text-sm font-medium text-slate-700">รหัสพนักงาน</label>
+                                    <input type="text" id="emp-no" name="empNo" required class="mt-1 block w-full rounded-md border-slate-300 border shadow-sm focus:border-primary focus:ring-primary sm:text-sm px-3 py-2 outline-none">
+                                </div>
+                                <div>
+                                    <label for="emp-name" class="block text-sm font-medium text-slate-700">ชื่อ - นามสกุล</label>
+                                    <input type="text" id="emp-name" name="empName" required class="mt-1 block w-full rounded-md border-slate-300 border shadow-sm focus:border-primary focus:ring-primary sm:text-sm px-3 py-2 outline-none">
+                                </div>
+                                <div>
+                                    <label for="emp-dept" class="block text-sm font-medium text-slate-700">แผนก</label>
+                                    <input type="text" id="emp-dept" name="empDept" required class="mt-1 block w-full rounded-md border-slate-300 border shadow-sm focus:border-primary focus:ring-primary sm:text-sm px-3 py-2 outline-none">
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <button type="submit" class="inline-flex w-full justify-center rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-600 transition">บันทึกรายชื่อใหม่</button>
+                            </div>
+                        </form>
+                        <div class="mt-8 pt-6 border-t border-slate-200">
+                            <h4 class="text-md font-semibold text-slate-800 mb-3 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                                รายชื่อในระบบทั้งหมด
+                            </h4>
+                            <div class="max-h-52 overflow-y-auto border border-slate-200 rounded-md p-2 bg-slate-50">
+                                <ul id="runner-manage-list" class="divide-y divide-slate-200">
+                                    <!-- Injected -->
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: บันทึกการวิ่ง -->
+    <div id="add-run-modal" class="fixed inset-0 z-50 hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto">
+            <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+                <div class="relative transform overflow-hidden rounded-xl bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-md">
+                    <div class="bg-slate-50 px-4 py-3 border-b border-slate-100 flex justify-between items-center sm:px-6">
+                        <h3 class="text-lg font-semibold leading-6 text-slate-900">บันทึกสถิติกิจกรรม</h3>
+                        <button type="button" onclick="closeModal('add-run-modal')" class="text-slate-400 hover:text-slate-500 focus:outline-none">
+                            <span class="sr-only">ปิด</span>
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                    <form id="run-form" class="px-4 py-5 sm:p-6" onsubmit="handleRunSubmit(event)">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700">ประเภทกิจกรรม</label>
+                                <select id="activity-type" name="activityType" required class="mt-1 block w-full rounded-md border-slate-300 border shadow-sm px-3 py-2 bg-white outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                                    <option value="run" selected>🏃‍♂️ วิ่ง</option>
+                                    <option value="walk">🚶‍♂️ เดิน</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700">เลือกบุคคล</label>
+                                <select id="runner-select" name="runnerId" required class="mt-1 block w-full rounded-md border-slate-300 border shadow-sm px-3 py-2 bg-white outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700">วันที่</label>
+                                <input type="date" id="date" name="date" required class="mt-1 block w-full rounded-md border-slate-300 border shadow-sm px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700">ระยะทาง (กม.)</label>
+                                    <input type="number" step="0.01" min="0.1" id="distance" name="distance" required class="mt-1 block w-full rounded-md border-slate-300 border shadow-sm px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700">เวลา (นาที)</label>
+                                    <input type="number" step="1" min="1" id="duration" name="duration" required class="mt-1 block w-full rounded-md border-slate-300 border shadow-sm px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                                </div>
+                            </div>
+                            <div class="mt-4 border-t border-slate-200 pt-4">
+                                <label class="block text-sm font-medium text-slate-700 mb-2">อัปโหลดหลักฐาน (ไม่เกิน 800KB)</label>
+                                <div class="flex items-center justify-center w-full">
+                                    <label for="proof-image" class="flex flex-col items-center justify-center w-full h-32 border-2 border-slate-300 border-dashed rounded-lg cursor-pointer bg-slate-50 hover:bg-slate-100 transition">
+                                        <div class="flex flex-col items-center justify-center pt-5 pb-6" id="upload-placeholder">
+                                            <p class="text-sm text-slate-500">คลิกเพื่ออัปโหลดรูปภาพ</p>
+                                        </div>
+                                        <div id="image-preview-container" class="hidden w-full h-full p-1 relative">
+                                            <img id="image-preview" src="" alt="Preview" class="w-full h-full object-contain rounded-md">
+                                            <button type="button" onclick="removeImage(event)" class="absolute top-2 right-2 bg-white rounded-full p-1 text-red-500 shadow-md hover:bg-red-50">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                            </button>
+                                        </div>
+                                        <input id="proof-image" type="file" accept="image/jpeg, image/png, image/jpg" class="hidden" onchange="previewImage(event)" />
+                                    </label>
+                                </div>
+                                <input type="hidden" id="image-base64" name="imageBase64" value="">
+                            </div>
+                        </div>
+                        <div class="mt-6 sm:flex sm:flex-row-reverse">
+                            <button type="submit" id="submit-run-btn" class="inline-flex w-full justify-center rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-600 sm:ml-3 sm:w-auto transition">บันทึกและซิงค์ข้อมูล</button>
+                            <button type="button" onclick="closeModal('add-run-modal')" class="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50 sm:mt-0 sm:w-auto transition">ยกเลิก</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: แสดงรูปภาพหลักฐาน -->
+    <div id="image-viewer-modal" class="fixed inset-0 z-[70] hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-slate-900/90 backdrop-blur-sm transition-opacity" onclick="closeImageViewer()"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto pointer-events-none">
+            <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+                <div class="relative transform overflow-hidden rounded-lg shadow-2xl transition-all sm:my-8 sm:max-w-3xl w-full pointer-events-auto flex flex-col bg-black">
+                    <div class="absolute top-0 right-0 p-2 z-10">
+                        <button type="button" onclick="closeImageViewer()" class="bg-black/50 text-white rounded-full p-2 hover:bg-black/70 focus:outline-none transition">
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                    <img id="viewer-image" src="" alt="Proof" class="w-full h-auto max-h-[85vh] object-contain">
+                    <div class="bg-white p-4 text-left">
+                        <p id="viewer-details" class="text-sm text-slate-700 font-medium"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Dialog Box -->
+    <div id="custom-dialog" class="fixed inset-0 z-[60] hidden" aria-labelledby="dialog-title" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto">
+            <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+                <div class="relative transform overflow-hidden rounded-xl bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-sm">
+                    <div class="bg-white px-4 pb-4 pt-5 sm:p-6 sm:pb-4">
+                        <div class="sm:flex sm:items-start">
+                            <div class="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
+                                <svg class="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                            </div>
+                            <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left">
+                                <h3 class="text-base font-semibold leading-6 text-gray-900" id="dialog-title">ยืนยัน</h3>
+                                <div class="mt-2"><p class="text-sm text-gray-500" id="dialog-message"></p></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
+                        <button type="button" id="dialog-confirm-btn" class="inline-flex w-full justify-center rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 sm:ml-3 sm:w-auto transition">ยืนยัน</button>
+                        <button type="button" onclick="closeDialog()" class="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-slate-50 sm:mt-0 sm:w-auto transition">ยกเลิก</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="glass-card border-t border-white/50 mt-auto shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+        <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-sm text-slate-600 font-medium">
+            BSTMT Running Club &copy; 2026. ข้อมูลซิงค์อัตโนมัติบนระบบ Cloud ☁️
+        </div>
+    </footer>
+
+    <!-- Firebase Scripts -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCRW3BZNbg_AxXHDnE7VS2s_n9UZGX_x0M",
+            authDomain: "mec-meeting-room.firebaseapp.com",
+            projectId: "mec-meeting-room",
+            storageBucket: "mec-meeting-room.firebasestorage.app",
+            messagingSenderId: "339055964779",
+            appId: "1:339055964779:web:b4b584efe7b9d4d31c372e",
+            measurementId: "G-R505SPZ0D9"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        getAnalytics(app);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        let currentUser = null;
+        window.runners = [];
+        window.runs = [];
+
+        const initAuth = async () => {
+            try { await signInAnonymously(auth); } 
+            catch (error) { document.getElementById('loading-overlay').innerHTML = "<p class='text-red-500'>ไม่สามารถเชื่อมต่อฐานข้อมูลได้</p>"; }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user) setupFirestoreListeners();
+        });
+
+        initAuth();
+
+        function setupFirestoreListeners() {
+            if (!currentUser) return;
+            onSnapshot(collection(db, 'runners'), (snapshot) => {
+                window.runners = [];
+                snapshot.forEach(doc => window.runners.push({ id: doc.id, ...doc.data() }));
+                window.updateUI();
+                hideLoading();
+            });
+            onSnapshot(collection(db, 'runs'), (snapshot) => {
+                window.runs = [];
+                snapshot.forEach(doc => window.runs.push({ id: doc.id, ...doc.data() }));
+                window.updateUI();
+                hideLoading();
+            });
+        }
+
+        function hideLoading() {
+            const overlay = document.getElementById('loading-overlay');
+            if (overlay) { overlay.style.opacity = '0'; setTimeout(() => overlay.remove(), 300); }
+        }
+
+        // Global functions
+        window.handleLogoUpload = (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                if (file.size > 1 * 1024 * 1024) { alert("ไฟล์โลโก้ใหญ่เกิน 1MB"); return; }
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const base64Str = e.target.result;
+                    document.getElementById('app-logo').src = base64Str;
+                    try { localStorage.setItem('bstmt_logo', base64Str); } catch (err) {}
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        const savedLogo = localStorage.getItem('bstmt_logo');
+        if (savedLogo) document.getElementById('app-logo').src = savedLogo;
+        document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+        window.formatDate = (dateString) => new Date(dateString).toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' });
+
+        window.openRunnerModal = () => document.getElementById('add-runner-modal').classList.remove('hidden');
+        window.openSummaryModal = () => { renderSummaryTable(); document.getElementById('summary-modal').classList.remove('hidden'); }
+        window.openRunModal = () => {
+            const sel = document.getElementById('runner-select');
+            sel.innerHTML = '<option value="" disabled selected>-- เลือกบุคคล --</option>';
+            window.runners.forEach(r => {
+                const opt = document.createElement('option');
+                opt.value = r.id; opt.textContent = `[${r.empNo}] ${r.name}`; sel.appendChild(opt);
+            });
+            if(window.runners.length === 0) { alert("กรุณาเพิ่มรายชื่อพนักงานก่อน"); return; }
+            window.resetImageUpload();
+            document.getElementById('add-run-modal').classList.remove('hidden');
+        }
+        window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
+
+        // Form submits
+        window.handleRunnerSubmit = async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const form = e.target;
+            const newRunner = { empNo: form.empNo.value, name: form.empName.value, department: form.empDept.value };
+            await setDoc(doc(db, 'runners', 'runner_' + Date.now()), newRunner);
+            form.reset(); window.closeModal('add-runner-modal');
+        }
+
+        window.handleRunSubmit = async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const btn = document.getElementById('submit-run-btn');
+            btn.disabled = true; btn.innerText = "กำลังซิงค์...";
+            const form = e.target;
+            const newRun = {
+                runnerId: form.runnerId.value, type: form.activityType.value, date: form.date.value,
+                distance: parseFloat(form.distance.value), duration: parseInt(form.duration.value),
+                proofImage: document.getElementById('image-base64').value || null 
+            };
+            await setDoc(doc(db, 'runs', 'act_' + Date.now()), newRun);
+            const currentDate = document.getElementById('date').value;
+            form.reset(); window.resetImageUpload();
+            document.getElementById('date').value = currentDate;
+            window.closeModal('add-run-modal');
+            btn.disabled = false; btn.innerText = "บันทึกและซิงค์ข้อมูล";
+        }
+
+        // Image Utils
+        window.previewImage = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                if (file.size > 800 * 1024) { alert("รูปเกิน 800KB"); window.removeImage(); return; }
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    const b64 = ev.target.result;
+                    document.getElementById('image-preview').src = b64;
+                    document.getElementById('image-base64').value = b64;
+                    document.getElementById('upload-placeholder').classList.add('hidden');
+                    document.getElementById('image-preview-container').classList.remove('hidden');
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+        window.removeImage = (e) => {
+            if(e){ e.preventDefault(); e.stopPropagation(); }
+            document.getElementById('proof-image').value = '';
+            document.getElementById('image-base64').value = '';
+            document.getElementById('image-preview-container').classList.add('hidden');
+            document.getElementById('upload-placeholder').classList.remove('hidden');
+        }
+        window.resetImageUpload = window.removeImage;
+
+        window.openImageViewer = (b64, details) => {
+            if (!b64) return;
+            document.getElementById('viewer-image').src = b64;
+            document.getElementById('viewer-details').innerText = details;
+            document.getElementById('image-viewer-modal').classList.remove('hidden');
+        }
+        window.closeImageViewer = () => {
+            document.getElementById('image-viewer-modal').classList.add('hidden');
+            setTimeout(() => { document.getElementById('viewer-image').src = ''; }, 300);
+        }
+
+        // Dialogs & Deletes
+        window.showDialog = (t, m, cb) => {
+            document.getElementById('dialog-title').innerText = t;
+            document.getElementById('dialog-message').innerText = m;
+            window.dialogConfirmAction = cb;
+            document.getElementById('custom-dialog').classList.remove('hidden');
+        }
+        window.closeDialog = () => { document.getElementById('custom-dialog').classList.add('hidden'); window.dialogConfirmAction = null; }
+        document.getElementById('dialog-confirm-btn').addEventListener('click', () => {
+            if (window.dialogConfirmAction) window.dialogConfirmAction(); window.closeDialog();
+        });
+
+        window.confirmDeleteRunner = (id) => window.showDialog("ลบรายชื่อ", "แน่ใจหรือไม่?", async () => await deleteDoc(doc(db, 'runners', id)));
+        window.confirmDeleteRun = (id) => window.showDialog("ลบกิจกรรม", "แน่ใจหรือไม่?", async () => await deleteDoc(doc(db, 'runs', id)));
+        window.clearAllData = () => window.showDialog("ล้างทั้งหมด", "ระวัง! ลบทุกอย่างบน Cloud", () => {
+            window.runs.forEach(async r => await deleteDoc(doc(db, 'runs', r.id)));
+            window.runners.forEach(async r => await deleteDoc(doc(db, 'runners', r.id)));
+        });
+
+        // Core Data Logic
+        window.getLeaderboardData = () => {
+            const stats = {};
+            window.runners.forEach(r => { stats[r.id] = { ...r, runDistance: 0, walkDistance: 0, totalDistance: 0, totalRuns: 0 }; });
+            window.runs.forEach(r => {
+                if(stats[r.runnerId]) {
+                    if (r.type === 'walk') stats[r.runnerId].walkDistance += r.distance;
+                    else stats[r.runnerId].runDistance += r.distance;
+                    stats[r.runnerId].totalDistance += r.distance;
+                    stats[r.runnerId].totalRuns += 1;
+                }
+            });
+            return Object.values(stats).sort((a, b) => b.totalDistance - a.totalDistance);
+        }
+
+        window.updateUI = () => {
+            let tr = 0, tw = 0, tt = 0;
+            window.runs.forEach(a => { if(a.type === 'walk') tw += a.distance; else tr += a.distance; tt += a.duration; });
+            document.getElementById('stat-distance-run').innerHTML = `${tr.toFixed(2)} <span class="text-lg font-normal text-slate-400">กม.</span>`;
+            document.getElementById('stat-distance-walk').innerHTML = `${tw.toFixed(2)} <span class="text-lg font-normal text-slate-400">กม.</span>`;
+            document.getElementById('stat-time').innerHTML = `${tt} <span class="text-lg font-normal text-slate-400">นาที</span>`;
+            document.getElementById('stat-runners').innerHTML = `${window.runners.length} <span class="text-lg font-normal text-slate-400">คน</span>`;
+            
+            renderRunnersManageList();
+            renderLeaderboard();
+            window.renderRecentRuns();
+            window.searchEmployeeProfile();
+        }
+
+        function renderRunnersManageList() {
+            const list = document.getElementById('runner-manage-list');
+            if(!list) return; list.innerHTML = '';
+            window.runners.forEach(r => {
+                const li = document.createElement('li');
+                li.className = 'py-2 px-2 flex justify-between items-center hover:bg-slate-100 rounded transition';
+                li.innerHTML = `<div><p class="text-sm font-medium text-slate-800">[${r.empNo}] ${r.name}</p><p class="text-xs text-slate-500">${r.department}</p></div>
+                <button onclick="window.confirmDeleteRunner('${r.id}')" class="text-slate-400 hover:text-red-500 p-2 rounded-full hover:bg-red-50 transition" title="ลบรายชื่อ">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>`;
+                list.appendChild(li);
+            });
+        }
+
+        function renderLeaderboard() {
+            const list = document.getElementById('leaderboard-list');
+            const empty = document.getElementById('leaderboard-empty');
+            list.innerHTML = '';
+            const data = window.getLeaderboardData().filter(r => r.totalDistance > 0);
+            
+            if (data.length === 0) { empty.classList.remove('hidden'); list.parentElement.classList.add('hidden'); } 
+            else {
+                empty.classList.add('hidden'); list.parentElement.classList.remove('hidden');
+                data.forEach((d, i) => {
+                    const r = i + 1;
+                    let b = `<span class="inline-flex items-center justify-center w-8 h-8 rounded-full font-bold bg-slate-200/50 text-slate-600">${r}</span>`;
+                    if (r===1) b = `<span class="inline-flex items-center justify-center w-8 h-8 rounded-full font-bold rank-1 shadow-sm text-lg">1</span>`;
+                    if (r===2) b = `<span class="inline-flex items-center justify-center w-8 h-8 rounded-full font-bold rank-2 shadow-sm">2</span>`;
+                    if (r===3) b = `<span class="inline-flex items-center justify-center w-8 h-8 rounded-full font-bold rank-3 shadow-sm">3</span>`;
+                    const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-100/50 transition-colors';
+                    tr.innerHTML = `<td class="px-6 py-4 text-center">${b}</td><td class="px-6 py-4 font-medium text-slate-800">${d.empNo}</td><td class="px-6 py-4 text-slate-800">${d.name}</td><td class="px-6 py-4 text-slate-500">${d.department}</td><td class="px-6 py-4 text-right text-primary font-medium">${d.runDistance.toFixed(2)}</td><td class="px-6 py-4 text-right text-green-600 font-medium">${d.walkDistance.toFixed(2)}</td><td class="px-6 py-4 text-right font-bold text-lg text-slate-800">${d.totalDistance.toFixed(2)}</td><td class="px-6 py-4 text-right text-slate-500">${d.totalRuns}</td>`;
+                    list.appendChild(tr);
+                });
+            }
+        }
+
+        window.renderRecentRuns = () => {
+            const list = document.getElementById('run-list');
+            const empty = document.getElementById('empty-state');
+            const term = (document.getElementById('run-search-input')?.value || '').toLowerCase();
+            list.innerHTML = '';
+            
+            let sorted = [...window.runs].sort((a, b) => new Date(b.date) - new Date(a.date));
+            if(term) {
+                sorted = sorted.filter(r => {
+                    const runner = window.runners.find(ru => ru.id === r.runnerId);
+                    if(!runner) return false;
+                    return runner.name.toLowerCase().includes(term) || runner.empNo.toLowerCase().includes(term);
+                });
+            }
+
+            if (sorted.length === 0) { empty.classList.remove('hidden'); list.parentElement.classList.add('hidden'); } 
+            else {
+                empty.classList.add('hidden'); list.parentElement.classList.remove('hidden');
+                sorted.forEach(r => {
+                    const ru = window.runners.find(x => x.id === r.runnerId) || { name: 'ไม่ทราบ', empNo: '-' };
+                    const tb = r.type === 'walk' ? `<span class="px-2 py-1 bg-green-100/80 text-green-700 rounded text-xs font-medium border border-green-200">🚶‍♂️ เดิน</span>` : `<span class="px-2 py-1 bg-blue-100/80 text-blue-700 rounded text-xs font-medium border border-blue-200">🏃‍♂️ วิ่ง</span>`;
+                    let pb = `<span class="text-slate-400 text-xs">-</span>`;
+                    if (r.proofImage) {
+                        const b64 = r.proofImage.replace(/'/g, "\\'");
+                        pb = `<button onclick="window.openImageViewer('${b64}', '${ru.name} - ${r.type==='walk'?'เดิน':'วิ่ง'} ${r.distance} กม.')" class="inline-flex items-center gap-1 bg-white border border-slate-300 hover:bg-slate-50 text-slate-600 text-xs px-2 py-1 rounded shadow-sm transition"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg> ดูรูป</button>`;
+                    }
+                    const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-100/50 transition-colors';
+                    tr.innerHTML = `<td class="px-6 py-4 text-sm text-slate-500">${window.formatDate(r.date)}</td><td class="px-6 py-4">${tb}</td><td class="px-6 py-4"><div class="font-medium text-slate-800">${ru.name}</div><div class="text-xs text-slate-500">${ru.empNo}</div></td><td class="px-6 py-4 text-secondary font-semibold">${r.distance.toFixed(2)}</td><td class="px-6 py-4 text-slate-600">${r.duration}</td><td class="px-6 py-4 text-center">${pb}</td><td class="px-6 py-4 text-right"><button onclick="window.confirmDeleteRun('${r.id}')" class="text-slate-400 hover:text-red-500 p-1" title="ลบรายการ"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button></td>`;
+                    list.appendChild(tr);
+                });
+            }
+        }
+
+        // Profile Search
+        window.searchEmployeeProfile = () => {
+            const input = document.getElementById('profile-search-input')?.value.toLowerCase().trim() || '';
+            const card = document.getElementById('profile-result-card');
+            const notFound = document.getElementById('profile-not-found');
+            
+            if (input.length === 0) { card.classList.add('hidden'); notFound.classList.add('hidden'); return; }
+
+            const lbData = window.getLeaderboardData();
+            const index = lbData.findIndex(r => r.empNo.toLowerCase().includes(input) || r.name.toLowerCase().includes(input));
+
+            if (index === -1) {
+                card.classList.add('hidden'); notFound.classList.remove('hidden');
+            } else {
+                notFound.classList.add('hidden'); card.classList.remove('hidden');
+                const emp = lbData[index];
+                const rank = emp.totalDistance > 0 ? index + 1 : '-';
+                
+                let rankTrophy = '';
+                if(rank === 1) rankTrophy = '🏆 อันดับ 1 (ชนะเลิศ)';
+                else if(rank === 2) rankTrophy = '🥈 อันดับ 2';
+                else if(rank === 3) rankTrophy = '🥉 อันดับ 3';
+                else if(rank !== '-') rankTrophy = `อันดับที่ ${rank}`;
+                else rankTrophy = 'ยังไม่มีกิจกรรม';
+
+                card.innerHTML = `
+                    <div class="flex flex-col md:flex-row items-center md:items-start gap-6">
+                        <div class="w-24 h-24 rounded-full bg-gradient-to-br from-blue-400 to-indigo-600 flex items-center justify-center text-white text-4xl font-bold shadow-lg flex-shrink-0">
+                            ${emp.name.charAt(0)}
+                        </div>
+                        <div class="flex-grow text-center md:text-left w-full">
+                            <div class="flex flex-col md:flex-row justify-between items-start mb-4 gap-4">
+                                <div>
+                                    <h4 class="text-2xl font-bold text-slate-800">${emp.name}</h4>
+                                    <p class="text-slate-500">รหัส: ${emp.empNo} | แผนก: ${emp.department}</p>
+                                </div>
+                                <div class="bg-amber-100/80 border border-amber-200 text-amber-800 px-4 py-2 rounded-lg w-full md:w-auto text-center font-bold shadow-sm">
+                                    ${rankTrophy}
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-4 border-t border-slate-200/60 pt-4">
+                                <div class="text-center md:text-left">
+                                    <p class="text-xs text-slate-500 uppercase tracking-wider mb-1">ระยะวิ่ง</p>
+                                    <p class="text-xl font-bold text-primary">${emp.runDistance.toFixed(2)} <span class="text-sm font-normal">กม.</span></p>
+                                </div>
+                                <div class="text-center md:text-left border-l border-slate-200/60 pl-4">
+                                    <p class="text-xs text-slate-500 uppercase tracking-wider mb-1">ระยะเดิน</p>
+                                    <p class="text-xl font-bold text-green-500">${emp.walkDistance.toFixed(2)} <span class="text-sm font-normal">กม.</span></p>
+                                </div>
+                                <div class="text-center md:text-left border-l border-slate-200/60 pl-4">
+                                    <p class="text-xs text-slate-500 uppercase tracking-wider mb-1">รวมทั้งหมด</p>
+                                    <p class="text-xl font-bold text-slate-800">${emp.totalDistance.toFixed(2)} <span class="text-sm font-normal">กม.</span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Summary Report & CSV
+        function renderSummaryTable() {
+            const tbody = document.getElementById('summary-table-body');
+            tbody.innerHTML = '';
+            const lbData = window.getLeaderboardData();
+            
+            lbData.forEach(d => {
+                let status = `<span class="px-2 py-1 bg-slate-100 text-slate-600 rounded text-xs font-medium">ยังไม่เริ่ม</span>`;
+                if(d.totalDistance > 0) {
+                    if(d.runDistance >= d.walkDistance) status = `<span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-medium border border-blue-200">สายวิ่ง</span>`;
+                    else status = `<span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-medium border border-green-200">สายเดิน</span>`;
+                }
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors";
+                tr.innerHTML = `<td class="px-4 py-3 font-medium text-slate-700">${d.empNo}</td><td class="px-4 py-3 text-slate-800">${d.name}</td><td class="px-4 py-3 text-slate-500">${d.department}</td><td class="px-4 py-3 text-right text-primary">${d.runDistance.toFixed(2)}</td><td class="px-4 py-3 text-right text-green-600">${d.walkDistance.toFixed(2)}</td><td class="px-4 py-3 text-center">${status}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        window.exportToCSV = () => {
+            const data = window.getLeaderboardData();
+            let csvContent = "\uFEFF"; // UTF-8 BOM
+            csvContent += "รหัส,ชื่อ-นามสกุล,แผนก,ระยะวิ่ง(กม.),ระยะเดิน(กม.),รวมทั้งหมด(กม.),จำนวนกิจกรรม,สถานะ\n";
+            data.forEach(d => {
+                let status = "ยังไม่เริ่ม";
+                if(d.totalDistance > 0) status = d.runDistance >= d.walkDistance ? "สายวิ่ง" : "สายเดิน";
+                csvContent += `"${d.empNo}","${d.name}","${d.department}",${d.runDistance},${d.walkDistance},${d.totalDistance},${d.totalRuns},"${status}"\n`;
+            });
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `BSTMT_Report_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
